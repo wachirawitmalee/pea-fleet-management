@@ -81,7 +81,7 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
   const [people, setPeople] = useState<Answer[]>([]);
   const [tools, setTools] = useState<Answer[]>([]);
   const [tasks, setTasks] = useState(['','','']);
-  const [checks, setChecks] = useState([false,false,false]);
+  const [checks, setChecks] = useState<(boolean | 'not-applicable')[]>([false,false,false]);
   const [counts, setCounts] = useState([0,0,0]);
   const [mileage, setMileage] = useState('');
   const [ready, setReady] = useState('');
@@ -183,7 +183,14 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
             <p>ผู้ปฏิบัติงานที่มา {counts[0] + counts[1]} คน · ขาด {counts[2]} คน</p>
             <Checklist labels={workerChecks} answers={people} onChange={update(people, setPeople)} people />
           </section>}
-          {!vehicleOnly && step === 3 && <section className={boxClass}><h2 className="text-lg font-bold">ยานพาหนะ</h2>{jobVehicleChecks.map((label, i) => <label key={label} className="flex items-start gap-3 py-1"><input type="checkbox" className="mt-1 size-5" checked={checks[i]} onChange={e => setChecks(checks.map((x,j) => i === j ? e.target.checked : x))} />{label}</label>)}
+          {!vehicleOnly && step === 3 && <section className={boxClass}><h2 className="text-lg font-bold">ยานพาหนะ</h2>{jobVehicleChecks.map((label, i) => <fieldset key={label} className="rounded-xl border border-slate-200 p-3">
+            <legend className="px-1 text-sm font-semibold">{label}</legend>
+            <div className="grid grid-cols-3 gap-2">{([
+              [true, 'ตรวจแล้ว'], [false, 'ยังไม่ตรวจ'], ['not-applicable', 'ไม่เกี่ยวข้อง'],
+            ] as const).map(([value, title]) => <button key={title} type="button" aria-pressed={checks[i] === value}
+              onClick={() => setChecks(checks.map((current, index) => index === i ? value : current))}
+              className={`rounded-lg border px-2 py-3 text-sm font-bold ${checks[i] === value ? value === true ? 'border-teal-500 bg-teal-50 text-teal-900' : value === false ? 'border-amber-400 bg-amber-50 text-amber-950' : 'border-indigo-400 bg-indigo-50 text-indigo-900' : 'border-slate-200 bg-white text-slate-700'}`}>{title}</button>)}</div>
+          </fieldset>)}
             <label className="block">ผลตรวจรถ<select required className={inputClass} value={ready} onChange={e => setReady(e.target.value)}><option value="">เลือกผลตรวจ</option><option value="yes">พร้อมใช้งาน</option><option value="no">ไม่พร้อมใช้งาน</option></select></label>
             {ready === 'no' && <><label className="block">สาเหตุ<input required className={inputClass} value={reason} onChange={e => setReason(e.target.value)} /></label><label className="block">การแก้ไขป้องกัน<input required className={inputClass} value={action} onChange={e => setAction(e.target.value)} /></label></>}
           </section>}

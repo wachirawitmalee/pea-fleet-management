@@ -50,7 +50,7 @@ function AnswerValue({ value }: { value: unknown }) {
     const labels: Record<string,string> = { items:'รายการตรวจ', mileage:'เลขไมล์', tasks:'งาน', supervisor:'ผู้ควบคุมงาน', name:'ชื่อ', position:'ตำแหน่ง', department:'สังกัด', male:'ชาย', female:'หญิง', absent:'ขาด', total:'ผู้มาทำงาน', people:'ตรวจผู้ปฏิบัติงาน', tools:'ตรวจเครื่องมือ', toolAction:'การแก้ไขเครื่องมือ', carReady:'รถพร้อมใช้งาน', carReason:'สาเหตุ', carAction:'การแก้ไขรถ', vehicleChecks:'รายการตรวจรถก่อนเริ่มงาน', label:'รายการ', status:'ผล', note:'หมายเหตุ', pass:'จำนวนผ่าน', fail:'จำนวนไม่ผ่าน', checked:'ตรวจแล้ว' };
     return <dl className="space-y-1">{Object.entries(record).filter(([,v]) => v !== '' && v != null).map(([k,v]) => <div key={k} className="border-b border-slate-100 py-1"><dt className="text-xs font-bold text-slate-600">{labels[k] ?? k}</dt><dd><AnswerValue value={v} /></dd></div>)}</dl>;
   }
-  return <span>{typeof value === 'boolean' ? (value ? 'ใช่' : 'ไม่ใช่') : value === 'pass' ? 'ผ่าน' : value === 'fail' ? 'ไม่ผ่าน' : String(value ?? '—')}</span>;
+  return <span>{typeof value === 'boolean' ? (value ? 'ใช่' : 'ไม่ใช่') : value === 'not-applicable' ? 'ไม่เกี่ยวข้อง' : value === 'pass' ? 'ผ่าน' : value === 'fail' ? 'ไม่ผ่าน' : String(value ?? '—')}</span>;
 }
 export default function Dashboard({ embedded = false, adminView = false }: { embedded?: boolean; adminView?: boolean }) {
   const [view, setView] = useState<'today'|'report'>(embedded ? 'today' : 'report');

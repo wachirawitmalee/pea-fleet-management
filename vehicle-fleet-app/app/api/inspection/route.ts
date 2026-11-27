@@ -145,7 +145,7 @@ export async function POST(request: Request) {
       const carReason = clean(b.carReason), carAction = clean(b.carAction);
       if (supervisor?.status !== 'ACTIVE' || !clean(b.tasks?.[0]) || !people || !tools || !counts.every(count) ||
           !people.every(x => count(x.pass) && count(x.fail) && x.pass + x.fail === b.male + b.female && (x.fail > 0) === (x.status === 'fail')) ||
-          !Array.isArray(b.vehicleChecks) || b.vehicleChecks.length !== jobVehicleChecks.length || !b.vehicleChecks.every((x: unknown) => typeof x === 'boolean') ||
+          !Array.isArray(b.vehicleChecks) || b.vehicleChecks.length !== jobVehicleChecks.length || !b.vehicleChecks.every((x: unknown) => typeof x === 'boolean' || x === 'not-applicable') ||
           typeof b.carReady !== 'boolean' || (!b.carReady && (!carReason || !carAction)) || (tools[1].status === 'fail' && !clean(b.toolAction))) return error('กรอกงาน ผู้ควบคุมงาน จำนวนคน ผลตรวจ และการแก้ไขให้ครบ');
       failures = [...people, ...tools].filter(x => x.status === 'fail').map(x => x.label);
       if (!b.carReady) failures.push('รถไม่พร้อมใช้งาน');

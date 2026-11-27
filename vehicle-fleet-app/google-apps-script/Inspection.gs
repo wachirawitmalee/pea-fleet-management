@@ -75,7 +75,32 @@ function inspection_(input, properties) {
     const row = sheet.getLastRow() + 1;
     if (row > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), 1);
     sheet.getRange(row, 2).setNumberFormat('@');
-    sheet.getRange(row, 1, 1, 3).setValues([[x.id, x.date, JSON.stringify(x)]]);
+    if (x.kind === 'vehicle') {
+      const mileage = x.answers && x.answers.mileage;
+      if (!Number.isInteger(mileage) || mileage < 0 || mileage > 2147483647) throw new Error('Invalid mileage');
+      const fleet = book.getSheetByName('Vehicle');
+      const values = fleet.getDataRange().getValues();
+      const idCol = values[0].indexOf('vehicleId'), mileageCol = values[0].indexOf('currentMileage');
+      const carRow = values.findIndex((r, i) => i > 0 && r[idCol] === x.vehicleId);
+      if (idCol < 0 || mileageCol < 0 || carRow < 1) throw new Error('Vehicle missing');
+      const current = Number(values[carRow][mileageCol]);
+      if (!Number.isInteger(current) || current < 0) throw new Error('Invalid vehicle mileage');
+      const requests = [{
+        updateCells: {
+          start: { sheetId: sheet.getSheetId(), rowIndex: row - 1, columnIndex: 0 },
+          rows: [{ values: [x.id, x.date, JSON.stringify(x)].map(value => ({ userEnteredValue: { stringValue: value } })) }],
+          fields: 'userEnteredValue'
+        }
+      }];
+      if (mileage > current) requests.push({
+        updateCells: {
+          start: { sheetId: fleet.getSheetId(), rowIndex: carRow, columnIndex: mileageCol },
+          rows: [{ values: [{ userEnteredValue: { numberValue: mileage } }] }],
+          fields: 'userEnteredValue'
+        }
+      });
+      Sheets.Spreadsheets.batchUpdate({ requests }, properties.getProperty('SPREADSHEET_ID'));
+    } else sheet.getRange(row, 1, 1, 3).setValues([[x.id, x.date, JSON.stringify(x)]]);
     SpreadsheetApp.flush();
     return result(ack(x));
   } finally { if (write) lock.releaseLock(); }

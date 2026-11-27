@@ -4,8 +4,11 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 test('Inspection starts empty, preserves evidence and accepts only a separate approver once', () => {
   let rows = [], sheetExists = false, createdFiles = 0;
+  const fleet = [['vehicleId', 'currentMileage'], ['vehicle', 100]];
+  const vehicleSheet = { getDataRange: () => ({ getValues: () => fleet }), getSheetId: () => 2 };
   const sheet = {
     getLastRow: () => rows.length,
+    getSheetId: () => 1,
     getMaxRows: () => 1000,
     getRange: (row, col, n) => typeof row === 'string' ? { setNumberFormat() {} } : ({
       getValues: () => rows.slice(row-1, row-1+n),
@@ -17,7 +20,20 @@ test('Inspection starts empty, preserves evidence and accepts only a separate ap
   };
   const ctx = {
     output_: x => x,
-    SpreadsheetApp: { openById: () => ({ getSheetByName: () => sheetExists ? sheet : null, insertSheet: () => { sheetExists = true; return sheet; } }), flush() {} },
+    SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === 'Vehicle' ? vehicleSheet : sheetExists ? sheet : null, insertSheet: () => { sheetExists = true; return sheet; } }), flush() {} },
+    Sheets: { Spreadsheets: { batchUpdate: ({ requests }) => {
+      for (const { updateCells: update } of requests) {
+        const target = update.start.sheetId === 1 ? rows : fleet;
+        update.rows.forEach((row, offset) => {
+          const index = update.start.rowIndex + offset;
+          target[index] ??= [];
+          row.values.forEach((cell, column) => {
+            const value = cell.userEnteredValue;
+            target[index][update.start.columnIndex + column] = value.stringValue ?? value.numberValue;
+          });
+        });
+      }
+    } } },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     DriveApp: { getFolderById: () => ({ getFilesByName: () => ({hasNext:()=>false}),createFile: () => {createdFiles++;return {getId:()=> 'photo-id'};} }) },
     Utilities: { newBlob: () => ({}),base64Decode: () => [1] },
@@ -43,6 +59,15 @@ test('Inspection starts empty, preserves evidence and accepts only a separate ap
   assert.equal(rank.length,1);assert.equal(rank[0].name,'Private Name');assert.equal(rank[0].count,1);
   assert.equal(run('ranking',{period:'2026-11',kind:'vehicle',vehicleIds:['vehicle']}).data.length,0);
   assert.equal(run('ranking',{period:'2026-11',kind:'pre-job',vehicleIds:[]}).data.length,0);
+  const vehicleRecord = { ...record, id:'22345678-1111-1111-1111-123456789abc', kind:'vehicle', answers:{mileage:200,items:[{label:'TEST',status:'not-applicable'}]}, approval:null };
+  run('save', { record:vehicleRecord });
+  assert.equal(fleet[1][1],200);
+  assert.equal(run('detail',{id:vehicleRecord.id}).data.answers.items[0].status,'not-applicable');
+  fleet[1][1] = 90; // An administrator corrected an excessive reading.
+  run('save', { record:vehicleRecord });
+  assert.equal(fleet[1][1],90); // Retrying the same inspection cannot undo the correction.
+  run('save', { record:{...vehicleRecord,id:'32345678-1111-1111-1111-123456789abc',answers:{mileage:80}} });
+  assert.equal(fleet[1][1],90); // Backdated inspections cannot reduce the current mileage.
 
 });
 

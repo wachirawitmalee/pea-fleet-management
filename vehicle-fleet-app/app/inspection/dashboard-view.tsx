@@ -14,7 +14,7 @@ const field = 'block w-full rounded-xl border border-slate-300 bg-white p-3 text
 const status = { pending: 'รออนุมัติ', approved: 'อนุญาต', rejected: 'ไม่อนุญาต' };
 const kindLabel = { vehicle: 'ตรวจสภาพรถ', 'pre-job': 'ตรวจก่อนเริ่มงาน' };
 function VehicleDetail({ detail, photo, onPhotoError }: { detail: Detail; photo: string; onPhotoError: () => void }) {
-  const answers = detail.answers as { mileage?: number; items?: { label: string; status: 'pass' | 'fail'; note?: string }[] } | null;
+  const answers = detail.answers as { mileage?: number; items?: { label: string; status: 'pass' | 'fail' | 'not-applicable'; note?: string }[] } | null;
   const items = answers?.items ?? [];
   return <div className="space-y-4">
     <section className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
@@ -33,7 +33,7 @@ function VehicleDetail({ detail, photo, onPhotoError }: { detail: Detail; photo:
     <section className="rounded-2xl border border-slate-200 p-4">
       <h3 className="flex items-center gap-2 font-bold text-indigo-900"><Icon name="list" /> เช็กลิสต์รายข้อ</h3>
       {items.length ? <ol className="mt-2 divide-y divide-slate-100">{items.map((item, index) => <li key={index} className="py-2.5">
-        <div className="flex items-start justify-between gap-2 text-sm"><span className="font-semibold">{index + 1}. {item.label}</span><span className={'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ' + (item.status === 'fail' ? 'bg-rose-100 text-rose-900' : 'bg-teal-100 text-teal-900')}>{item.status === 'fail' ? 'ผิดปกติ' : 'ปกติ'}</span></div>
+        <div className="flex items-start justify-between gap-2 text-sm"><span className="font-semibold">{index + 1}. {item.label}</span><span className={'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ' + (item.status === 'fail' ? 'bg-rose-100 text-rose-900' : 'bg-teal-100 text-teal-900')}>{item.status === 'not-applicable' ? 'ไม่เกี่ยวข้อง' : item.status === 'fail' ? 'ผิดปกติ' : 'ปกติ'}</span></div>
         {item.note && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{item.note}</p>}
       </li>)}</ol> : <p className="mt-2 text-sm text-slate-600">รายการนี้ไม่มีผลตรวจรายข้อ</p>}
     </section>

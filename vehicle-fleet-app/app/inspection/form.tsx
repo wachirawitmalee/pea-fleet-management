@@ -8,7 +8,7 @@ import { inspectionCategoryLabel, jobVehicleChecks, thaiInspectionDay, toolCheck
 import { preparePhoto } from '@/lib/prepare-photo';
 
 type Option = { id: string; label: string; category?: VehicleCategory };
-type Answer = { status?: 'pass' | 'fail'; note?: string; pass?: number; fail?: number };
+type Answer = { status?: 'pass' | 'fail' | 'not-applicable'; note?: string; pass?: number; fail?: number };
 const inputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100';
 const boxClass = 'space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6';
 const primary = 'rounded-xl bg-violet-700 px-5 py-3 font-bold text-white disabled:opacity-50';
@@ -57,7 +57,7 @@ function Lookup({ label, entity, value, onChange }: { label: string; entity: 've
   </div>;
 }
 
-function Checklist({ labels, answers, onChange, people = false }: { labels: readonly string[]; answers: Answer[]; onChange: (i: number, answer: Answer) => void; people?: boolean }) {
+function Checklist({ labels, answers, onChange, people = false, allowNotApplicable = false }: { labels: readonly string[]; answers: Answer[]; onChange: (i: number, answer: Answer) => void; people?: boolean; allowNotApplicable?: boolean }) {
   return <div className="grid gap-3 sm:grid-cols-2">{labels.map((label, i) => {
     const value = answers[i] ?? {};
     return <fieldset key={label} className={`rounded-xl border p-3 ${value.status === 'fail' ? 'border-rose-200 bg-rose-50/40' : value.status === 'pass' ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200'}`}>
@@ -65,7 +65,7 @@ function Checklist({ labels, answers, onChange, people = false }: { labels: read
       {people ? <div className="grid grid-cols-2 gap-2">
         <label>ผ่าน (คน)<input required className={inputClass} type="number" min="0" max="1000" value={value.pass ?? ''} onChange={e => onChange(i, { ...value, pass: e.target.value === '' ? undefined : Number(e.target.value) })} /></label>
         <label>ไม่ผ่าน (คน)<input required className={inputClass} type="number" min="0" max="1000" value={value.fail ?? ''} onChange={e => { const fail = e.target.value === '' ? undefined : Number(e.target.value); onChange(i, { ...value, fail, status: fail === undefined ? undefined : fail > 0 ? 'fail' : 'pass' }); }} /></label>
-      </div> : <div className="grid grid-cols-2 gap-2">{([['pass','ปกติ / ครบ'],['fail','ผิดปกติ / ไม่ครบ']] as const).map(([status, title]) => <button key={status} type="button" aria-pressed={value.status === status} onClick={() => onChange(i, { ...value, status })} className={`rounded-lg border px-2 py-3 text-sm font-bold ${value.status === status ? status === 'pass' ? 'border-emerald-600 bg-emerald-100 text-emerald-900' : 'border-red-600 bg-red-100 text-red-900' : 'border-slate-300'}`}>{title}</button>)}</div>}
+      </div> : <div className="grid grid-cols-2 gap-2">{([...([['pass','ปกติ / ครบ'],['fail','ผิดปกติ / ไม่ครบ']] as const), ...(allowNotApplicable ? [['not-applicable','ไม่เกี่ยวข้อง'] as const] : [])]).map(([status, title]) => <button key={status} type="button" aria-pressed={value.status === status} onClick={() => onChange(i, { ...value, status })} className={`rounded-lg border px-2 py-3 text-sm font-bold ${value.status === status ? status === 'pass' ? 'border-emerald-600 bg-emerald-100 text-emerald-900' : 'border-red-600 bg-red-100 text-red-900' : 'border-slate-300'}`}>{title}</button>)}</div>}
       {value.status === 'fail' && <label className="mt-2 block text-sm font-semibold">สาเหตุ / สิ่งที่ขาด<input required maxLength={600} className={inputClass} value={value.note ?? ''} onChange={e => onChange(i, { ...value, note: e.target.value })} /></label>}
     </fieldset>;
   })}</div>;
@@ -175,7 +175,7 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
             <p className="max-w-md text-sm text-teal-900"><strong>ตรวจครบแล้วและไม่พบปัญหา?</strong> กดปุ่มเพื่อตั้งข้อที่ยังไม่เลือกเป็นปกติ ข้อผิดปกติที่ระบุไว้จะยังอยู่</p>
             <button type="button" disabled={busy || items.filter(x => x.status).length === vehicleChecks[category].length} onClick={() => setItems(prev => vehicleChecks[category].map((_,i) => prev[i]?.status ? prev[i] : { status:'pass' }))} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 font-bold text-white hover:bg-teal-800 disabled:opacity-50"><Icon name="check" /> ปกติทั้งหมด</button>
           </div>
-          <Checklist labels={vehicleChecks[category]} answers={items} onChange={update(items, setItems)} />
+          <Checklist allowNotApplicable labels={vehicleChecks[category]} answers={items} onChange={update(items, setItems)} />
         </section>}
           {!vehicleOnly && step === 2 && <section className={boxClass}><h2 className="text-lg font-bold">งานและผู้ปฏิบัติงาน</h2>
             {tasks.map((t, i) => <label key={i} className="block">งานที่ {i + 1}{i > 0 && ' (ถ้ามี)'}<input className={inputClass} required={i === 0} maxLength={600} value={t} onChange={e => setTasks(tasks.map((x,j) => i === j ? e.target.value : x))} /></label>)}

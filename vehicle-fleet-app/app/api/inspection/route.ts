@@ -26,13 +26,13 @@ async function actor(request: Request) {
   const employee = await prisma.employee.findUnique({ where: { employeeId: id }, select: employeeSelect });
   return employee?.status === 'ACTIVE' ? { ...employee, role: entry.role } : null;
 }
-function checks(value: unknown, labels: readonly string[]) {
+function checks(value: unknown, labels: readonly string[], allowNotApplicable = false) {
   if (!Array.isArray(value) || value.length !== labels.length) return null;
   const normalized = labels.map((label, index) => {
     const item = value[index];
     return { label, status: item?.status, note: clean(item?.note), pass: item?.pass, fail: item?.fail };
   });
-  if (normalized.some(x => !['pass', 'fail'].includes(x.status) || (x.status === 'fail' && !x.note))) return null;
+  if (normalized.some(x => !['pass', 'fail', ...(allowNotApplicable ? ['not-applicable'] : [])].includes(x.status) || (x.status === 'fail' && !x.note))) return null;
   return normalized;
 }
 function failed(e: unknown) {
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
     let failures: string[], answers: unknown, ready: boolean;
     if (kind === 'vehicle') {
       if (b.category !== category) return error('แบบตรวจรถเปลี่ยนแล้ว กรุณาเลือกรถใหม่', 409);
-      const items = checks(b.items, vehicleChecks[category]), mileage = parseMileage(b.mileage);
+      const items = checks(b.items, vehicleChecks[category], true), mileage = parseMileage(b.mileage);
       if (!items || mileage === null) return error('ระบุเลขไมล์และผลตรวจทุกข้อ พร้อมสาเหตุของข้อผิดปกติ');
       if (category !== 'โฟล์คลิฟท์' && !photo) return error('กรุณาแนบภาพหลักฐาน');
       failures = items.filter(x => x.status === 'fail').map(x => x.label);

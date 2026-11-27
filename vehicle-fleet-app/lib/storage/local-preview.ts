@@ -49,6 +49,13 @@ export function localGoogleCall<T>(action:string,p:Record<string,unknown>): T {
     const record=p.record as RecordEntry;
     const existing=s.inspections.find(x=>x.id===record.id);
     if(existing)return result({id:existing.id,ready:existing.ready,approval:existing.approval});
+    if (record.kind === 'vehicle') {
+      const vehicle = s.tables.vehicle.find(v => v.vehicleId === record.vehicleId);
+      const mileage = (record.answers as { mileage: number }).mileage;
+      if (!vehicle || !Number.isInteger(mileage) || mileage < 0) throw Error('Invalid inspection mileage');
+      vehicle.currentMileage = Math.max(Number(vehicle.currentMileage), mileage);
+      s.version = randomUUID();
+    }
     if(typeof p.photo==='string'){record.photoId=record.id;s.photos[record.id]=p.photo;}
     s.inspections.push(record);write(s);return result({id:record.id,ready:record.ready,approval:record.approval});
   }

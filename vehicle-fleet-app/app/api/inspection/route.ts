@@ -116,11 +116,10 @@ export async function POST(request: Request) {
     }
     const { kind, date, id } = b;
     if (!['vehicle','pre-job'].includes(kind) || !inspectionDayValid(date) || typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) return error('ประเภทหรือวันที่ตรวจไม่ถูกต้อง');
-    const [vehicle, inspector, enrollment, supervisor] = await Promise.all([
+    const [vehicle, inspector, enrollment] = await Promise.all([
       prisma.vehicle.findUnique({ where: { vehicleId: clean(b.vehicleId, 100) } }),
       prisma.employee.findUnique({ where: { employeeId: clean(b.inspectorId, 100) }, select: employeeSelect }),
       inspectionEnrollment(),
-      kind === 'pre-job' ? prisma.employee.findUnique({ where: { employeeId: clean(b.supervisorId, 100) }, select: employeeSelect }) : null,
     ]);
     if (!vehicle || inspector?.status !== 'ACTIVE') return error('กรุณาเลือกรถและผู้ตรวจจากข้อมูลระบบ');
     if (!enrollment.has(vehicle.vehicleId)) return error('รถคันนี้ไม่ได้เข้าร่วม Inspection', 409);
@@ -143,19 +142,19 @@ export async function POST(request: Request) {
       const people = checks(b.people, workerChecks), tools = checks(b.tools, toolChecks);
       const counts = [b.male, b.female, b.absent];
       const carReason = clean(b.carReason), carAction = clean(b.carAction);
-      if (supervisor?.status !== 'ACTIVE' || !clean(b.tasks?.[0]) || !people || !tools || !counts.every(count) ||
+      if (!clean(b.tasks?.[0]) || !people || !tools || !counts.every(count) ||
           !people.every(x => count(x.pass) && count(x.fail) && x.pass + x.fail === b.male + b.female && (x.fail > 0) === (x.status === 'fail')) ||
           !Array.isArray(b.vehicleChecks) || b.vehicleChecks.length !== jobVehicleChecks.length || !b.vehicleChecks.every((x: unknown) => typeof x === 'boolean' || x === 'not-applicable') ||
-          typeof b.carReady !== 'boolean' || (!b.carReady && (!carReason || !carAction)) || (tools[1].status === 'fail' && !clean(b.toolAction))) return error('กรอกงาน ผู้ควบคุมงาน จำนวนคน ผลตรวจ และการแก้ไขให้ครบ');
+          typeof b.carReady !== 'boolean' || (!b.carReady && (!carReason || !carAction)) || (tools[1].status === 'fail' && !clean(b.toolAction))) return error('กรอกงาน จำนวนคน ผลตรวจ และการแก้ไขให้ครบ');
       failures = [...people, ...tools].filter(x => x.status === 'fail').map(x => x.label);
       if (!b.carReady) failures.push('รถไม่พร้อมใช้งาน');
       ready = failures.length === 0;
-      answers = { tasks, supervisor: { name: supervisor.fullName, position: supervisor.position, department: supervisor.department }, male: b.male, female: b.female, absent: b.absent, total: b.male + b.female, people, tools, toolAction: clean(b.toolAction), carReady: b.carReady, carReason, carAction, vehicleChecks: jobVehicleChecks.map((label, i) => ({ label, checked: b.vehicleChecks[i] })) };
+      answers = { tasks, male: b.male, female: b.female, absent: b.absent, total: b.male + b.female, people, tools, toolAction: clean(b.toolAction), carReady: b.carReady, carReason, carAction, vehicleChecks: jobVehicleChecks.map((label, i) => ({ label, checked: b.vehicleChecks[i] })) };
     }
     const record: InspectionDetail = {
       id, kind, date, vehicleId: vehicle.vehicleId, plate: vehicle.plateNumber, category, createdAt: new Date().toISOString(),
       inspector: { id: inspector.employeeId, name: inspector.fullName, position: inspector.position, department: inspector.department },
-      ready, failures, answers, note, approval: kind === 'pre-job' ? 'pending' : null,
+      ready, failures, answers, note, approval: null,
     };
     const saved = await googleCall<{ id: string; ready: boolean; approval: InspectionRow['approval'] }>('inspection-save', { record, photo });
     if (saved?.id !== id) return error('ยังไม่ได้รับการยืนยันจากระบบจัดเก็บ กรุณากดบันทึกอีกครั้ง', 503);

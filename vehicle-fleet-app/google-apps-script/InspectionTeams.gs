@@ -33,7 +33,7 @@ function inspectionTeamsDailyCard_(day, fleet, records) {
 
 function inspectionTeamsEventCard_(r, branch) {
   return inspectionTeamsCard_(r.kind==='vehicle'?'🚙 บันทึกผลตรวจสภาพรถ':'🛠️ บันทึกผลตรวจก่อนเริ่มงาน',
-    branch+' · '+r.date,[['ทะเบียน',r.plate],['ผลตรวจ',r.ready?'✅ พร้อม':'⚠️ พบปัญหา']].concat(r.kind==='pre-job'?[['การอนุมัติ','รออนุมัติเมื่อบันทึก']]:[]),
+    branch+' · '+r.date,[['ทะเบียน',r.plate],['ผลตรวจ',r.ready?'✅ พร้อม':'⚠️ พบปัญหา']].concat(r.kind==='pre-job'?[['สถานะ',r.approval==='pending'?'รายการเดิมรออนุมัติ':'บันทึกผลตรวจแล้ว']]:[]),
     r.failures.length?[['ข้อที่ต้องติดตาม',r.failures.join(' · ')]]:[]);
 }
 

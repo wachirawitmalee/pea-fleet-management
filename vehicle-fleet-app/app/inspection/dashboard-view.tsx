@@ -249,7 +249,7 @@ export default function Dashboard({ embedded = false, adminView = false }: { emb
         </div></div>
         {summary.all.length === 0 && <p className="mt-3 text-sm text-slate-600">ยังไม่มีผลตรวจในช่วงเวลานี้</p>}
       </section>
-      {kind === 'pre-job' && <p className="rounded-xl bg-amber-50 p-4 font-semibold text-amber-900">รออนุมัติ {summary.all.filter(r => r.approval === 'pending').length} รายการ · อนุญาต {summary.all.filter(r => r.approval === 'approved').length} · ไม่อนุญาต {summary.all.filter(r => r.approval === 'rejected').length}</p>}
+      {kind === 'pre-job' && summary.all.some(r => r.approval) && <p className="rounded-xl bg-amber-50 p-4 font-semibold text-amber-900">รออนุมัติ {summary.all.filter(r => r.approval === 'pending').length} รายการ · อนุญาต {summary.all.filter(r => r.approval === 'approved').length} · ไม่อนุญาต {summary.all.filter(r => r.approval === 'rejected').length}</p>}
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold"><Icon name="car" /> สถานะรายคัน</h2><p className="mt-1 text-sm text-slate-600">เรียงคันที่พบปัญหาขึ้นก่อน ตามด้วยคันที่ยังไม่ได้ตรวจ · เลือก “ดูวันที่ตรวจ” เพื่อเปิดประวัติรายคัน</p></div><label className="text-sm font-semibold">แสดงสถานะ<select className={field} value={fleetStatus} onChange={e => setFleetStatus(e.target.value)}><option value="">ทั้งหมด</option><option value="issues">พบปัญหา</option><option value="missing">ยังไม่ตรวจ</option><option value="ready">พร้อม</option></select></label></div>
         <div className="mt-4 max-h-96 overflow-auto rounded-xl border border-slate-200">

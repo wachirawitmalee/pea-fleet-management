@@ -76,7 +76,6 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
   const [date, setDate] = useState('');
   const [vehicle, setVehicle] = useState<Option | null>(null);
   const [inspector, setInspector] = useState<Option | null>(null);
-  const [supervisor, setSupervisor] = useState<Option | null>(null);
   const [items, setItems] = useState<Answer[]>([]);
   const [people, setPeople] = useState<Answer[]>([]);
   const [tools, setTools] = useState<Answer[]>([]);
@@ -105,7 +104,7 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
 
   function next(e: FormEvent) {
     e.preventDefault(); setError('');
-    if (!vehicle || !inspector || (!vehicleOnly && !supervisor)) { setError('กรุณาเลือกข้อมูลจากผลค้นหาให้ครบ'); return; }
+    if (!vehicle || !inspector) { setError('กรุณาเลือกข้อมูลจากผลค้นหาให้ครบ'); return; }
     go(2);
   }
   function go(target: number) {
@@ -138,7 +137,7 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
     try {
       const image = await preparedPhoto.current;
       const id = requestId.current ||= crypto.randomUUID();
-      const payload = { kind, category, date: date || thaiInspectionDay(), id, vehicleId: vehicle.id, inspectorId: inspector.id, supervisorId: supervisor?.id,
+      const payload = { kind, category, date: date || thaiInspectionDay(), id, vehicleId: vehicle.id, inspectorId: inspector.id,
         mileage, items, people, tools, tasks, vehicleChecks: checks, male: counts[0], female: counts[1], absent: counts[2],
         carReady: ready === 'yes', carReason: reason, carAction: action, toolAction, photo: image, note };
       const r = await fetch('/api/inspection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -151,7 +150,7 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
   return <div className="min-h-screen bg-[#f5f7fb]"><main className="mx-auto max-w-4xl space-y-5 px-4 py-6 text-slate-900 sm:py-10">
     <Link href={fromField ? "/inspection/field" : "/inspection"} className="font-semibold text-violet-700">← {fromField ? "เมนูตรวจหน้างาน" : "Inspection"}</Link>
     <header className="rounded-3xl border border-violet-100 bg-gradient-to-br from-white via-white to-violet-100 p-6 sm:p-8"><p className="mb-2 text-xs font-bold tracking-widest text-violet-700">INSPECTION · สาขาระโนด</p><h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight"><span className="rounded-xl bg-violet-100 p-2 text-violet-800"><Icon name={vehicleOnly ? 'car' : 'list'} /></span>{vehicleOnly ? 'ตรวจสภาพยานพาหนะ' : 'ตรวจความพร้อมก่อนเริ่มงาน'}</h1><p className="mt-2 text-slate-600">เลือกข้อมูลจากระบบ แล้วบันทึกผลตรวจและรูปหลักฐาน</p></header>
-    {saved ? <section className={boxClass} role="status"><h2 className="text-xl font-bold text-emerald-800">บันทึกผลตรวจแล้ว</h2><p>{saved.ready ? 'ผลตรวจ: พร้อม' : 'ผลตรวจ: พบข้อที่ต้องติดตาม'}</p>{saved.approval && <p className="font-bold text-amber-800">รออนุมัติ — ยังไม่ได้รับอนุญาตให้เริ่มงานจากระบบนี้</p>}<p className="break-all text-sm">เลขอ้างอิง {saved.id}</p><Link href={fromField ? "/inspection/field" : "/inspection/dashboard"} className="text-violet-700 underline">{fromField ? "กลับเมนูตรวจหน้างาน" : "ดูแดชบอร์ด"}</Link></section> :
+    {saved ? <section className={boxClass} role="status"><h2 className="text-xl font-bold text-emerald-800">บันทึกผลตรวจแล้ว</h2><p>{saved.ready ? 'ผลตรวจ: พร้อม' : 'ผลตรวจ: พบข้อที่ต้องติดตาม'}</p><p className="break-all text-sm">เลขอ้างอิง {saved.id}</p><Link href={fromField ? "/inspection/field" : "/inspection/dashboard"} className="text-violet-700 underline">{fromField ? "กลับเมนูตรวจหน้างาน" : "ดูแดชบอร์ด"}</Link></section> :
       <><nav aria-label="ขั้นตอนบันทึกผลตรวจ" className="rounded-2xl border border-violet-100 bg-white p-3">
         <p className="mb-2 text-sm font-bold text-violet-900">ขั้น {step} / {finalStep} · {steps[step - 1]}</p>
         <ol className="flex gap-1.5 text-center text-xs font-semibold">{steps.map((label, i) => <li key={label} aria-current={step === i + 1 ? 'step' : undefined} className={`min-w-0 flex-1 border-t-4 pt-2 ${step === i + 1 ? 'border-violet-700 text-violet-900' : step > i + 1 ? 'border-teal-500 text-teal-900' : 'border-slate-200 text-slate-600'}`}>{label}</li>)}</ol>
@@ -160,7 +159,6 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
         <label className="block font-semibold">วันที่ตรวจ<input className={inputClass} type="date" value={date} max={thaiInspectionDay()} onChange={e => setDate(e.target.value)} /><span className="text-sm text-slate-600">หากไม่เลือก จะใช้วันนี้ตามเวลาไทย</span></label>
         <Lookup label="ทะเบียนรถ" entity="vehicle" value={vehicle} onChange={v => { if (vehicle?.id !== v?.id) setItems([]); setVehicle(v); }} />
         <Lookup label="ผู้ตรวจสอบ" entity="employee" value={inspector} onChange={setInspector} />
-        {!vehicleOnly && <Lookup label="ผู้ควบคุมงาน" entity="employee" value={supervisor} onChange={setSupervisor} />}
         {error && <p role="alert" className="font-semibold text-red-700">{error}</p>}
         <button className={primary}>ไปที่รายการตรวจ →</button>
       </form> : <form onSubmit={step === finalStep ? submit : advance} aria-busy={busy} className="space-y-4">
@@ -207,7 +205,7 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
           {error && <p role="alert" className="mb-3 font-semibold text-red-700">{error}</p>}
           <div className="flex gap-3">
             <button type="button" disabled={busy} className="rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-700 disabled:opacity-50" onClick={() => go(step - 1)}>← ย้อนกลับ</button>
-            <button disabled={busy} className={primary + ' flex-1'}>{busy ? <span className="inline-flex items-center gap-2" role="status"><Spinner /> กำลังบันทึก…</span> : step !== finalStep ? 'ถัดไป →' : vehicleOnly ? 'บันทึกผลตรวจรถ' : 'บันทึกและส่งรออนุมัติ'}</button>
+            <button disabled={busy} className={primary + ' flex-1'}>{busy ? <span className="inline-flex items-center gap-2" role="status"><Spinner /> กำลังบันทึก…</span> : step !== finalStep ? 'ถัดไป →' : vehicleOnly ? 'บันทึกผลตรวจรถ' : 'บันทึกผลตรวจก่อนเริ่มงาน'}</button>
           </div>
         </div>
       </form>}</>}

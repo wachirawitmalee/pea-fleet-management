@@ -139,7 +139,13 @@ export async function POST(request: Request) {
       answers = { items, mileage };
     } else {
       const tasks = [clean(b.tasks?.[0]), clean(b.tasks?.[1]), clean(b.tasks?.[2])].filter(Boolean);
-      const people = checks(b.people, workerChecks), tools = checks(b.tools, toolChecks);
+      const peopleInput = Array.isArray(b.people) ? b.people.map((item: unknown) => {
+        const value = item && typeof item === 'object' ? item as Record<string, unknown> : {};
+        const pass = value.pass == null || value.pass === '' ? 0 : value.pass;
+        const fail = value.fail == null || value.fail === '' ? 0 : value.fail;
+        return { ...value, pass, fail, status: typeof fail === 'number' && fail > 0 ? 'fail' : 'pass' };
+      }) : b.people;
+      const people = checks(peopleInput, workerChecks), tools = checks(b.tools, toolChecks);
       const counts = [b.male, b.female, b.absent];
       const carReason = clean(b.carReason), carAction = clean(b.carAction);
       if (!clean(b.tasks?.[0]) || !people || !tools || !counts.every(count) ||

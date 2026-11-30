@@ -63,8 +63,8 @@ function Checklist({ labels, answers, onChange, people = false, allowNotApplicab
     return <fieldset key={label} className={`rounded-xl border p-3 ${value.status === 'fail' ? 'border-rose-200 bg-rose-50/40' : value.status === 'pass' ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200'}`}>
       <legend className="px-1 font-semibold">{i + 1}. {label}</legend>
       {people ? <div className="grid grid-cols-2 gap-2">
-        <label>ผ่าน (คน)<input required className={inputClass} type="number" min="0" max="1000" value={value.pass ?? ''} onChange={e => onChange(i, { ...value, pass: e.target.value === '' ? undefined : Number(e.target.value) })} /></label>
-        <label>ไม่ผ่าน (คน)<input required className={inputClass} type="number" min="0" max="1000" value={value.fail ?? ''} onChange={e => { const fail = e.target.value === '' ? undefined : Number(e.target.value); onChange(i, { ...value, fail, status: fail === undefined ? undefined : fail > 0 ? 'fail' : 'pass' }); }} /></label>
+        <label>ผ่าน (คน)<input className={inputClass} type="number" min="0" max="1000" value={value.pass ?? 0} onChange={e => onChange(i, { ...value, pass: e.target.value === '' ? 0 : Number(e.target.value) })} /></label>
+        <label>ไม่ผ่าน (คน)<input className={inputClass} type="number" min="0" max="1000" value={value.fail ?? 0} onChange={e => { const fail = e.target.value === '' ? 0 : Number(e.target.value); onChange(i, { ...value, fail, status: fail > 0 ? 'fail' : 'pass' }); }} /></label>
       </div> : <div className="grid grid-cols-2 gap-2">{([...([['pass','ปกติ / ครบ'],['fail','ผิดปกติ / ไม่ครบ']] as const), ...(allowNotApplicable ? [['not-applicable','ไม่เกี่ยวข้อง'] as const] : [])]).map(([status, title]) => <button key={status} type="button" aria-pressed={value.status === status} onClick={() => onChange(i, { ...value, status })} className={`rounded-lg border px-2 py-3 text-sm font-bold ${value.status === status ? status === 'pass' ? 'border-emerald-600 bg-emerald-100 text-emerald-900' : 'border-red-600 bg-red-100 text-red-900' : 'border-slate-300'}`}>{title}</button>)}</div>}
       {value.status === 'fail' && <label className="mt-2 block text-sm font-semibold">สาเหตุ / สิ่งที่ขาด<input required maxLength={600} className={inputClass} value={value.note ?? ''} onChange={e => onChange(i, { ...value, note: e.target.value })} /></label>}
     </fieldset>;
@@ -77,7 +77,7 @@ export default function InspectionForm({ kind, fromField = false }: { kind: Insp
   const [vehicle, setVehicle] = useState<Option | null>(null);
   const [inspector, setInspector] = useState<Option | null>(null);
   const [items, setItems] = useState<Answer[]>([]);
-  const [people, setPeople] = useState<Answer[]>([]);
+  const [people, setPeople] = useState<Answer[]>(() => workerChecks.map(() => ({ status: 'pass', pass: 0, fail: 0 })));
   const [tools, setTools] = useState<Answer[]>([]);
   const [tasks, setTasks] = useState(['','','']);
   const [checks, setChecks] = useState<(boolean | 'not-applicable')[]>([false,false,false]);
